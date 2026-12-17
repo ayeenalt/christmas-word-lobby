@@ -12,7 +12,7 @@
     {word:'star',image:'star.jpg'}
   ];
   const demo = Array.from({length:35},()=>({}));
-  let db=null, rtdb=null, connected=false, session=null, roomUnsub=null, playerId=crypto.randomUUID(), currentStage=null, myGuest=1, gameRef=null, gameUnsub=null, gameData=null, mode='missing', scores=[0,0], round=1, toastTimer, advanceTimer=null, scheduledAdvance=0;
+  let rtdb=null, connected=false, session=null, roomUnsub=null, playerId=crypto.randomUUID(), currentStage=null, myGuest=1, gameRef=null, gameUnsub=null, gameData=null, mode='missing', scores=[0,0], round=1, toastTimer, advanceTimer=null, scheduledAdvance=0;
   let playerState=[];
   const query = new URLSearchParams(location.search);
   const token = query.get('session');
@@ -20,9 +20,20 @@
   function showToast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),2200)}
   function renderRooms(rooms=demo){const grid=$('#stage-grid');grid.innerHTML='';let open=0,waiting=0,full=0;rooms.forEach((room,i)=>{const n=[room?.guest1,room?.guest2].filter(Boolean).length,el=document.createElement('button');el.className='stage-card '+(connected?(n===1?'waiting':n>=2?'full':''):'demo-mode');el.disabled=!connected||(connected&&n>=2)||(!session&&token);el.innerHTML=`<i class="status-dot"></i><span class="stage-name">Stage ${i+1}</span><span class="stage-status">${connected?`<strong>${Math.min(n,2)} / 2</strong> ${n===0?'Ready':n===1?'Waiting':'Full'}`:'Preview · room status offline'}</span>`;el.onclick=()=>joinStage(i+1);grid.append(el);if(n>=2)full++;else if(n===1)waiting++;else open++});$('#room-summary').textContent=connected?`${open} ready · ${waiting} waiting · ${full} full`:'Demo preview · Firebase required for live seat locks';document.getElementById('room-legend').classList.toggle('hidden',!connected);const banner=document.getElementById('connection-banner');if(banner)banner.classList.toggle('hidden',connected)}
   function renderResets(){const el=$('#reset-list');el.innerHTML='';for(let i=1;i<=35;i++){const b=document.createElement('button');b.className='reset-stage';b.textContent=`Stage ${i}`;b.onclick=()=>resetStage(i);el.append(b)}}
-  async function initFirebase(){const c=window.FIREBASE_CONFIG||{};if(!window.firebase||!c.projectId||c.projectId==='YOUR_PROJECT'){connected=false;checkDemoSession();renderRooms();$('#connection-note').textContent='Demo mode · each screen is a local preview. Firebase is required to assign Guest 1/2, lock full rooms, and sync the race.';return}try{firebase.initializeApp(c);db=firebase.firestore();rtdb=firebase.database();connected=false;$('#connection-note').textContent='Connected · Guest 1/2 seats, scores, and room locks sync live.';listenRooms();await checkSession()}catch(e){console.error(e);connected=false;checkDemoSession();$('#connection-note').textContent='Firebase connection needs attention. Room seats and race progress require Firebase.';renderRooms()}}
+  async function initFirebase(){const c=window.FIREBASE_CONFIG||{};if(!window.firebase||!c.projectId||c.projectId==='YOUR_PROJECT'){connected=false;checkDemoSession();renderRooms();$('#connection-note').textContent='Demo mode · each screen is a local preview. Firebase is required to assign Guest 1/2, lock full rooms, and sync the race.';return}try{firebase.initializeApp(c);rtdb=firebase.database();connected=false;$('#connection-note').textContent='Connected · Guest 1/2 seats, scores, and room locks sync live.';listenRooms();await checkSession()}catch(e){console.error(e);connected=false;checkDemoSession();$('#connection-note').textContent='Firebase connection needs attention. Room seats and race progress require Firebase.';renderRooms()}}
   function listenRooms(){if(!rtdb)return;if(roomUnsub)roomUnsub();roomUnsub=rtdb.ref('rooms').on('value',snap=>{connected=true;const data=snap.val()||{}, rooms=Array.from({length:35},(_,i)=>data[i+1]||{});renderRooms(rooms)},error=>{connected=false;const banner=document.getElementById('connection-banner');if(banner)banner.textContent='Firebase denied room access. Publish the Realtime Database rules before guests join.';const note=document.getElementById('connection-note');if(note)note.textContent='Firebase denied room access. Publish the Realtime Database rules before guests join.';renderRooms()})}
-  async function checkSession(){if(!token)return;try{const snap=await db.collection('sessions').doc(token).get();if(!snap.exists||snap.data().active!==true||snap.data().expiresAt.toMillis()<=Date.now()){expire();return}session={id:token,...snap.data()};const remaining=session.expiresAt.toMillis()-Date.now();setTimeout(expire,Math.min(remaining+100,2147483647));db.collection('sessions').doc(token).onSnapshot(s=>{if(!s.exists||s.data().active!==true||s.data().expiresAt.toMillis()<=Date.now())expire()});listenRooms()}catch(e){expire()}}
+  async function checkSession(){
+    if(!token)return;
+    if(!rtdb){expire();return}
+    const sessionRef=rtdb.ref(`sessions/${token}`);
+    try{
+      const snap=await sessionRef.once('value'),data=snap.val();
+      if(!data||data.active!==true||Number(data.expiresAt)<=Date.now()){expire();return}
+      session={id:token,...data};
+      setTimeout(()=>expire(),Math.min(Number(data.expiresAt)-Date.now()+100,2147483647));
+      sessionRef.on('value',live=>{const current=live.val();if(!current||current.active!==true||Number(current.expiresAt)<=Date.now())expire()},()=>expire());
+    }catch(error){expire()}
+  }
   function checkDemoSession(){if(!token)return;const expires=Number(new URLSearchParams(location.search).get('expires'));if(!Number.isFinite(expires)||expires<=Date.now()){expire();return}session={id:token,active:true,demo:true,expiresAt:{toMillis:()=>expires}};setTimeout(()=>{if(session?.id===token)expire()},Math.min(expires-Date.now()+100,2147483647))}
   function expire(){session=null;$('#lobby-view').classList.add('hidden');$('#game-view').classList.add('hidden');$('#expired-view').classList.remove('hidden')}
   function wordsForStage(stage,roundNumber){const first=((stage-1)*2+(roundNumber-1)*2)%words.length;return [words[first],words[(first+1)%words.length]]}
@@ -74,10 +85,33 @@
   async function leaveGame(){if(gameRef&&gameUnsub)gameRef.off('value',gameUnsub);gameUnsub=null;gameRef=null;gameData=null;if(connected&&currentStage)await rtdb.ref(`rooms/${currentStage}/guest${myGuest}`).remove().catch(()=>{});currentStage=null;$('#game-view').classList.add('hidden');$('#lobby-view').classList.remove('hidden');if(document.fullscreenElement)document.exitFullscreen?.()}
   async function changeMode(nextMode){if(connected&&gameRef){await gameRef.transaction(game=>{if(!game)return;return makeGame(currentStage,game.round,nextMode,game.scores||[0,0])})}else if(gameData){applyGame(makeGame(currentStage,round,nextMode,scores))}}
   function defaultExpiry(){const d=new Date(Date.now()+60*60*1000);d.setMinutes(Math.ceil(d.getMinutes()/5)*5,0,0);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
-  async function createSession(){const raw=$('#duration').value,expiresAt=new Date(raw);if(!raw||Number.isNaN(+expiresAt)||expiresAt<=new Date()){showToast('Choose an end time in the future.');return}const id=crypto.randomUUID();if(db){const data={active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp(),expiresAt:firebase.firestore.Timestamp.fromDate(expiresAt)};await db.collection('sessions').doc(id).set(data);session={id,...data}}else{session={id,active:true,demo:true,expiresAt:{toMillis:()=>+expiresAt}};try{localStorage.setItem('jingleWordsHostSession',JSON.stringify({id,expiresAt:+expiresAt}))}catch{}}showActiveSession(expiresAt);if(!db)showToast('QR link created. It expires at the selected time; early ending needs Firebase.')}
+  async function createSession(){
+    const raw=$('#duration').value,expiresAt=new Date(raw);
+    if(!raw||Number.isNaN(+expiresAt)||expiresAt<=new Date()){showToast('Choose an end time in the future.');return}
+    if(!connected||!rtdb){showToast('Firebase is not connected. The host cannot create a live session yet.');return}
+    const id=crypto.randomUUID(),expiresMs=+expiresAt;
+    try{
+      await rtdb.ref(`sessions/${id}`).set({active:true,createdAt:firebase.database.ServerValue.TIMESTAMP,expiresAt:expiresMs});
+      session={id,active:true,expiresAt:{toMillis:()=>expiresMs}};
+      showActiveSession(expiresAt);
+    }catch(error){console.error(error);showToast('Could not create session. Check Realtime Database rules.');}
+  }
   function showActiveSession(expiry){$('#host-setup').classList.add('hidden');$('#session-active').classList.remove('hidden');$('#session-expiry').textContent=`Ends ${expiry.toLocaleString()}`;const url=new URL(location.href);url.search='';url.searchParams.set('session',session.id);if(session.demo)url.searchParams.set('expires',String(+expiry));$('#session-link').value=url.href;$('#qr-code').innerHTML='';if(window.QRCode)new QRCode($('#qr-code'),{text:url.href,width:100,height:100,colorDark:'#352a26',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});}
-  async function openHost(){renderResets();$('#host-modal').classList.remove('hidden');if(db){const active=await db.collection('sessions').where('active','==',true).get();const valid=active.docs.find(d=>d.data().expiresAt?.toMillis()>Date.now());if(valid){session={id:valid.id,...valid.data()};showActiveSession(valid.data().expiresAt.toDate())}}else{try{const saved=JSON.parse(localStorage.getItem('jingleWordsHostSession')||'null');if(saved?.expiresAt>Date.now()){session={id:saved.id,active:true,demo:true,expiresAt:{toMillis:()=>saved.expiresAt}};showActiveSession(new Date(saved.expiresAt))}}catch{}}}
-  async function endSession(){if(session&&db)await db.collection('sessions').doc(session.id).update({active:false,endedAt:firebase.firestore.FieldValue.serverTimestamp()});if(session?.demo){try{localStorage.removeItem('jingleWordsHostSession')}catch{}}const demoEnded=Boolean(session?.demo);session=null;$('#session-active').classList.add('hidden');$('#host-setup').classList.remove('hidden');showToast(demoEnded?'Ended on this device. Firebase is needed to revoke guest links everywhere.':'Session ended. Guest links are now expired.')}
+  async function openHost(){
+    renderResets();$('#host-modal').classList.remove('hidden');
+    if(!connected||!rtdb)return;
+    try{
+      const snap=await rtdb.ref('sessions').once('value'),all=snap.val()||{};
+      const active=Object.entries(all).filter(([,value])=>value?.active===true&&Number(value.expiresAt)>Date.now()).sort((a,b)=>Number(b[1].createdAt||0)-Number(a[1].createdAt||0));
+      if(active.length){const[id,data]=active[0];session={id,...data,expiresAt:{toMillis:()=>Number(data.expiresAt)}};showActiveSession(new Date(Number(data.expiresAt)))}
+    }catch(error){showToast('Cannot read sessions. Check Realtime Database rules.')}
+  }
+  async function endSession(){
+    if(!session)return;
+    try{if(rtdb)await rtdb.ref(`sessions/${session.id}`).update({active:false,endedAt:firebase.database.ServerValue.TIMESTAMP})}
+    catch(error){showToast('Could not end session. Check Realtime Database rules.');return}
+    session=null;$('#session-active').classList.add('hidden');$('#host-setup').classList.remove('hidden');showToast('Session ended. Guest links are now expired.')
+  }
   async function resetStage(n){if(connected){await rtdb.ref(`rooms/${n}`).remove();await rtdb.ref(`games/${n}`).remove()}else demo[n-1]={};if(currentStage===n)await leaveGame();showToast(`Stage ${n} cleared.`)}
   async function resetAll(){if(connected){await rtdb.ref('rooms').remove();await rtdb.ref('games').remove()}renderRooms();showToast('All stages cleared.')}
   $('#host-open').onclick=openHost;$('#host-close').onclick=()=>$('#host-modal').classList.add('hidden');$('#host-modal').onclick=e=>{if(e.target.id==='host-modal')$('#host-modal').classList.add('hidden')};$('#duration').value=defaultExpiry();$('#start-session').onclick=createSession;$('#end-session').onclick=endSession;$('#copy-link').onclick=async()=>{await navigator.clipboard.writeText($('#session-link').value);showToast('Student link copied.')};$('#reset-all').onclick=resetAll;$('#leave-game').onclick=leaveGame;$('#fullscreen-button').onclick=()=>document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.();$$('.mode-button').forEach(b=>b.onclick=()=>changeMode(b.dataset.mode));
