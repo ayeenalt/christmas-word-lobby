@@ -4,3 +4,6 @@
 .clue-image{max-width:78%;max-height:82%;object-fit:contain}.letter-slot.space{width:clamp(7px,1vw,12px);border-bottom:0}.word-slots.long-word .letter-slot:not(.space){width:clamp(17px,2.5vw,30px)}
 .stage-card.demo-mode .status-dot{background:#aaa}.stage-card.demo-mode .stage-status{color:#9b8f83}.player-panel.view-only .keyboard{opacity:.48}.player-panel.view-only .player-label small{color:#998b7e}
 
+.connection-banner{margin:0 0 12px;padding:10px 14px;border:1px solid #e8ba48;border-radius:10px;background:#fff6dc;color:#725624;font-size:12px;font-weight:800}.connection-banner.hidden{display:none}
+
+
