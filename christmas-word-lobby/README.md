@@ -6,7 +6,7 @@ A standalone, responsive classroom lobby for 35 Christmas word game stages. This
 
 Serve this folder from a local web server (Firebase Hosting, VS Code Live Server, or `npx serve .`). Opening `index.html` directly works for the demo lobby, but browser fullscreen, clipboard, QR generation, and Firebase require an HTTP(S) origin.
 
-Without Firebase credentials, the lobby runs in demo mode. For shared sessions across student devices, create a **dedicated Firebase project** and enable Firestore and Realtime Database. Put its web app values in `firebase-config.js`. The app uses Firestore `sessions/{id}` documents and Realtime Database `rooms/{stage}/{playerId}` presence records. Student seats are registered with Realtime Database `onDisconnect().remove()` so a closed connection releases the seat.
+Without Firebase credentials, the lobby runs in demo mode. The host can still generate a QR code and a guest link that expires at its selected time. Immediate link revocation and shared room status require Firebase; in demo mode, ending a session only affects that host browser. For shared sessions across student devices, create a **dedicated Firebase project** and enable Firestore and Realtime Database. Put its web app values in `firebase-config.js`. The app uses Firestore `sessions/{id}` documents and Realtime Database `rooms/{stage}/{playerId}` presence records. Student seats are registered with Realtime Database `onDisconnect().remove()` so a closed connection releases the seat.
 
 ## Firebase rules
 
