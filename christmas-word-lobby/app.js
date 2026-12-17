@@ -25,7 +25,7 @@
   async function checkSession(){
     if(!token)return;
     if(!rtdb){expire();return}
-    const sessionRef=rtdb.ref(`sessions/${token}`);
+    const sessionRef=rtdb.ref(`games/sessions/${token}`);
     try{
       const snap=await sessionRef.once('value'),data=snap.val();
       if(!data||data.active!==true||Number(data.expiresAt)<=Date.now()){expire();return}
@@ -91,7 +91,7 @@
     if(!connected||!rtdb){showToast('Firebase is not connected. The host cannot create a live session yet.');return}
     const id=crypto.randomUUID(),expiresMs=+expiresAt;
     try{
-      await rtdb.ref(`sessions/${id}`).set({active:true,createdAt:firebase.database.ServerValue.TIMESTAMP,expiresAt:expiresMs});
+      await rtdb.ref(`games/sessions/${id}`).set({active:true,createdAt:firebase.database.ServerValue.TIMESTAMP,expiresAt:expiresMs});
       session={id,active:true,expiresAt:{toMillis:()=>expiresMs}};
       showActiveSession(expiresAt);
     }catch(error){console.error(error);showToast('Could not create session. Check Realtime Database rules.');}
@@ -101,19 +101,19 @@
     renderResets();$('#host-modal').classList.remove('hidden');
     if(!connected||!rtdb)return;
     try{
-      const snap=await rtdb.ref('sessions').once('value'),all=snap.val()||{};
+      const snap=await rtdb.ref('games/sessions').once('value'),all=snap.val()||{};
       const active=Object.entries(all).filter(([,value])=>value?.active===true&&Number(value.expiresAt)>Date.now()).sort((a,b)=>Number(b[1].createdAt||0)-Number(a[1].createdAt||0));
       if(active.length){const[id,data]=active[0];session={id,...data,expiresAt:{toMillis:()=>Number(data.expiresAt)}};showActiveSession(new Date(Number(data.expiresAt)))}
     }catch(error){showToast('Cannot read sessions. Check Realtime Database rules.')}
   }
   async function endSession(){
     if(!session)return;
-    try{if(rtdb)await rtdb.ref(`sessions/${session.id}`).update({active:false,endedAt:firebase.database.ServerValue.TIMESTAMP})}
+    try{if(rtdb)await rtdb.ref(`games/sessions/${session.id}`).update({active:false,endedAt:firebase.database.ServerValue.TIMESTAMP})}
     catch(error){showToast('Could not end session. Check Realtime Database rules.');return}
     session=null;$('#session-active').classList.add('hidden');$('#host-setup').classList.remove('hidden');showToast('Session ended. Guest links are now expired.')
   }
   async function resetStage(n){if(connected){await rtdb.ref(`rooms/${n}`).remove();await rtdb.ref(`games/${n}`).remove()}else demo[n-1]={};if(currentStage===n)await leaveGame();showToast(`Stage ${n} cleared.`)}
-  async function resetAll(){if(connected){await rtdb.ref('rooms').remove();await rtdb.ref('games').remove()}renderRooms();showToast('All stages cleared.')}
+async function resetAll(){if(connected){await rtdb.ref('rooms').remove();await Promise.all(Array.from({length:35},(_,i)=>rtdb.ref(`games/${i+1}`).remove()))}renderRooms();showToast('All stages cleared.')}
   $('#host-open').onclick=openHost;$('#host-close').onclick=()=>$('#host-modal').classList.add('hidden');$('#host-modal').onclick=e=>{if(e.target.id==='host-modal')$('#host-modal').classList.add('hidden')};$('#duration').value=defaultExpiry();$('#start-session').onclick=createSession;$('#end-session').onclick=endSession;$('#copy-link').onclick=async()=>{await navigator.clipboard.writeText($('#session-link').value);showToast('Student link copied.')};$('#reset-all').onclick=resetAll;$('#leave-game').onclick=leaveGame;$('#fullscreen-button').onclick=()=>document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.();$$('.mode-button').forEach(b=>b.onclick=()=>changeMode(b.dataset.mode));
   initFirebase();
 })();

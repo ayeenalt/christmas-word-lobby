@@ -4,7 +4,7 @@ A standalone classroom lobby for 35 Christmas word game stages. The clue deck us
 
 ## Multiplayer behavior
 
-Guest 1 controls the red left board; Guest 2 controls the green right board. Guests race on their own keyboards. An atomic transaction reserves `rooms/{stage}/guest1` or `rooms/{stage}/guest2`; a third guest is rejected. Realtime Database `onDisconnect()` releases a seat after a tab closes. Scores and answers sync under `games/{stage}`. Expiring sessions, link revocation, and QR links are stored under `sessions/{id}` in the same Realtime Database.
+Guest 1 controls the red left board; Guest 2 controls the green right board. Guests race on their own keyboards. An atomic transaction reserves `rooms/{stage}/guest1` or `rooms/{stage}/guest2`; a third guest is rejected. Realtime Database `onDisconnect()` releases a seat after a tab closes. Scores and answers sync under `games/{stage}`. Expiring sessions, link revocation, and QR links are stored under `games/sessions/{id}` in the same Realtime Database.
 
 ## Firebase setup
 

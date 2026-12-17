@@ -14,12 +14,6 @@
         ".read": true,
         ".write": true
       }
-    },
-    "sessions": {
-      ".read": true,
-      "$sessionId": {
-        ".write": true
-      }
     }
   }
 }
