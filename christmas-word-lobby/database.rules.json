@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "rooms": {
+      "$stage": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}
