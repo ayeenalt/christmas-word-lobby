@@ -37,8 +37,8 @@ Realtime Database rules (`database.rules.json`):
 {
   "rules": {
     "rooms": {
+      ".read": true,
       "$stage": {
-        ".read": true,
         ".write": true,
         "$seat": { ".validate": "$seat == 'guest1' || $seat == 'guest2'" }
       }
