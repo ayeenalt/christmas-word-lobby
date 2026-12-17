@@ -4,7 +4,7 @@ A standalone, responsive classroom lobby for 35 Christmas word game stages. This
 
 The clue deck uses the 15 supplied words and their matching pictures: angels, bells, candy cane, christmas, christmas tree, church, cookies, milk, elf, ornament, present, reindeer, santa claus, snowman, and star. Stage and round choose a fixed pair so students opening the same stage see the same clues.
 
-The game is a head-to-head race: the first guest in a room is Guest 1 on the red left board; the second is Guest 2 on the green right board. Each guest can tap only their own keyboard. Room occupancy is limited to two entries at `rooms/{stage}/{playerId}`; shared guesses and scores are stored at `games/{stage}`. Both paths require a working Firebase config and deployed Realtime Database rules for live cross-device play.
+The game is a head-to-head race: the first guest in a room is Guest 1 on the red left board; the second is Guest 2 on the green right board. Each guest can tap only their own keyboard. Room occupancy uses only the fixed `rooms/{stage}/guest1` and `rooms/{stage}/guest2` slots; an atomic transaction assigns the open slot and rejects a third guest. Shared guesses and scores are stored at `games/{stage}`. Both paths require a working Firebase config and deployed Realtime Database rules for live cross-device play.
 
 ## Run locally
 
@@ -40,7 +40,7 @@ Realtime Database rules (`database.rules.json`):
       "$stage": {
         ".read": true,
         ".write": true,
-        ".validate": "newData.numChildren() <= 2"
+        "$seat": { ".validate": "$seat == 'guest1' || $seat == 'guest2'" }
       }
     },
     "games": {

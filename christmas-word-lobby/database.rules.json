@@ -4,7 +4,9 @@
       "$stage": {
         ".read": true,
         ".write": true,
-        ".validate": "newData.numChildren() <= 2"
+        "$seat": {
+          ".validate": "$seat == 'guest1' || $seat == 'guest2'"
+        }
       }
     },
     "games": {
@@ -15,4 +17,3 @@
     }
   }
 }
-
