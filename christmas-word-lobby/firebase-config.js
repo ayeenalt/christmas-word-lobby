@@ -1,10 +1,10 @@
-/* Create a dedicated Firebase project for this app. Enable Realtime Database
-   and Firestore, then paste that project's web config below. Never reuse the
-   credentials of another classroom project. */
+/* Firebase web config for the dedicated Jingle Words project. */
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_DEDICATED_PROJECT_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-  projectId: "YOUR_PROJECT",
-  appId: "PASTE_DEDICATED_PROJECT_APP_ID"
+  apiKey: "AIzaSyAN9cYEc0ZspTboJj5X-1blO3SfBFJMTjM",
+  authDomain: "jingle-words.firebaseapp.com",
+  databaseURL: "https://jingle-words-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "jingle-words",
+  storageBucket: "jingle-words.firebasestorage.app",
+  messagingSenderId: "316342417920",
+  appId: "1:316342417920:web:1ebb3c919e0596705d76e5"
 };
