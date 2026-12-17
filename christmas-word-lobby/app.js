@@ -12,13 +12,14 @@
     {word:'star',image:'star.jpg'}
   ];
   const demo = Array.from({length:35},()=>({}));
+  let latestRooms=demo;
   let rtdb=null, connected=false, session=null, roomUnsub=null, playerId=crypto.randomUUID(), currentStage=null, myGuest=1, gameRef=null, gameUnsub=null, gameData=null, mode='missing', scores=[0,0], round=1, toastTimer, advanceTimer=null, scheduledAdvance=0;
   let playerState=[];
   const query = new URLSearchParams(location.search);
   const token = query.get('session');
   const demoGuest = Number(query.get('guest'))===2 ? 2 : 1;
   function showToast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),2200)}
-  function renderRooms(rooms=demo){const grid=$('#stage-grid');grid.innerHTML='';let open=0,waiting=0,full=0;rooms.forEach((room,i)=>{const n=[room?.guest1,room?.guest2].filter(Boolean).length,el=document.createElement('button');el.className='stage-card '+(connected?(n===1?'waiting':n>=2?'full':''):'demo-mode');el.disabled=!connected||(connected&&n>=2)||(!session&&token);el.innerHTML=`<i class="status-dot"></i><span class="stage-name">Stage ${i+1}</span><span class="stage-status">${connected?`<strong>${Math.min(n,2)} / 2</strong> ${n===0?'Ready':n===1?'Waiting':'Full'}`:'Preview · room status offline'}</span>`;el.onclick=()=>joinStage(i+1);grid.append(el);if(n>=2)full++;else if(n===1)waiting++;else open++});$('#room-summary').textContent=connected?`${open} ready · ${waiting} waiting · ${full} full`:'Demo preview · Firebase required for live seat locks';document.getElementById('room-legend').classList.toggle('hidden',!connected);const banner=document.getElementById('connection-banner');if(banner)banner.classList.toggle('hidden',connected)}
+  function renderRooms(rooms=latestRooms){latestRooms=rooms;const grid=$('#stage-grid');grid.innerHTML='';let open=0,waiting=0,full=0;rooms.forEach((room,i)=>{const n=[room?.guest1,room?.guest2].filter(Boolean).length,el=document.createElement('button');el.className='stage-card '+(connected?(n===1?'waiting':n>=2?'full':''):'demo-mode');el.disabled=!connected||(connected&&n>=2)||(!session&&token);el.innerHTML=`<i class="status-dot"></i><span class="stage-name">Stage ${i+1}</span><span class="stage-status">${connected?`<strong>${Math.min(n,2)} / 2</strong> ${n===0?'Ready':n===1?'Waiting':'Full'}`:'Preview · room status offline'}</span>`;el.onclick=()=>joinStage(i+1);grid.append(el);if(n>=2)full++;else if(n===1)waiting++;else open++});$('#room-summary').textContent=connected?`${open} ready · ${waiting} waiting · ${full} full`:'Demo preview · Firebase required for live seat locks';document.getElementById('room-legend').classList.toggle('hidden',!connected);const banner=document.getElementById('connection-banner');if(banner)banner.classList.toggle('hidden',connected)}
   function renderResets(){const el=$('#reset-list');el.innerHTML='';for(let i=1;i<=35;i++){const b=document.createElement('button');b.className='reset-stage';b.textContent=`Stage ${i}`;b.onclick=()=>resetStage(i);el.append(b)}}
   async function initFirebase(){const c=window.FIREBASE_CONFIG||{};if(!window.firebase||!c.projectId||c.projectId==='YOUR_PROJECT'){connected=false;checkDemoSession();renderRooms();$('#connection-note').textContent='Demo mode · each screen is a local preview. Firebase is required to assign Guest 1/2, lock full rooms, and sync the race.';return}try{firebase.initializeApp(c);rtdb=firebase.database();connected=false;$('#connection-note').textContent='Connected · Guest 1/2 seats, scores, and room locks sync live.';listenRooms();await checkSession()}catch(e){console.error(e);connected=false;checkDemoSession();$('#connection-note').textContent='Firebase connection needs attention. Room seats and race progress require Firebase.';renderRooms()}}
   function listenRooms(){if(!rtdb)return;if(roomUnsub)roomUnsub();roomUnsub=rtdb.ref('rooms').on('value',snap=>{connected=true;const data=snap.val()||{}, rooms=Array.from({length:35},(_,i)=>data[i+1]||{});renderRooms(rooms)},error=>{connected=false;const banner=document.getElementById('connection-banner');if(banner)banner.textContent='Firebase denied room access. Publish the Realtime Database rules before guests join.';const note=document.getElementById('connection-note');if(note)note.textContent='Firebase denied room access. Publish the Realtime Database rules before guests join.';renderRooms()})}
@@ -30,6 +31,7 @@
       const snap=await sessionRef.once('value'),data=snap.val();
       if(!data||data.active!==true||Number(data.expiresAt)<=Date.now()){expire();return}
       session={id:token,...data};
+      renderRooms(latestRooms);
       setTimeout(()=>expire(),Math.min(Number(data.expiresAt)-Date.now()+100,2147483647));
       sessionRef.on('value',live=>{const current=live.val();if(!current||current.active!==true||Number(current.expiresAt)<=Date.now())expire()},()=>expire());
     }catch(error){expire()}
@@ -79,7 +81,7 @@
       await gameRef.transaction(game=>myGuest===1?makeGame(n,1,'missing',[0,0]):game||makeGame(n,1,'missing',[0,0]));
       if(gameUnsub)gameRef.off('value',gameUnsub);
       gameUnsub=gameRef.on('value',snap=>applyGame(snap.val()));
-    }catch(error){currentStage=null;showToast('Could not reserve a guest seat. Check Firebase rules and connection.');return}
+    }catch(error){currentStage=null;console.error('Stage join failed:',error);showToast(error?.code==='PERMISSION_DENIED'?'Firebase blocked the seat reservation. Publish the Realtime Database rules.':`Could not join stage: ${error?.message||'connection error'}`);return}
     $('#lobby-view').classList.add('hidden');$('#game-view').classList.remove('hidden');document.documentElement.requestFullscreen?.().catch(()=>{});
   }
   async function leaveGame(){if(gameRef&&gameUnsub)gameRef.off('value',gameUnsub);gameUnsub=null;gameRef=null;gameData=null;if(connected&&currentStage)await rtdb.ref(`rooms/${currentStage}/guest${myGuest}`).remove().catch(()=>{});currentStage=null;$('#game-view').classList.add('hidden');$('#lobby-view').classList.remove('hidden');if(document.fullscreenElement)document.exitFullscreen?.()}
