@@ -1,0 +1,45 @@
+# Jingle Words
+
+A standalone, responsive classroom lobby for 35 Christmas word game stages. This folder is independent of the other projects in the workspace.
+
+## Run locally
+
+Serve this folder from a local web server (Firebase Hosting, VS Code Live Server, or `npx serve .`). Opening `index.html` directly works for the demo lobby, but browser fullscreen, clipboard, QR generation, and Firebase require an HTTP(S) origin.
+
+Without Firebase credentials, the lobby runs in demo mode. For shared sessions across student devices, create a **dedicated Firebase project** and enable Firestore and Realtime Database. Put its web app values in `firebase-config.js`. The app uses Firestore `sessions/{id}` documents and Realtime Database `rooms/{stage}/{playerId}` presence records. Student seats are registered with Realtime Database `onDisconnect().remove()` so a closed connection releases the seat.
+
+## Firebase rules
+
+The rules below are a starting point for a public classroom guest lobby: clients can read sessions and stage presence, create/update session records, and manage their own room presence. For a school deployment, add Firebase App Check and tighten session creation to teacher authentication. A public web client cannot safely contain a teacher secret.
+
+Firestore rules (`firestore.rules`):
+
+```text
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /sessions/{sessionId} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if false;
+    }
+  }
+}
+```
+
+Realtime Database rules (`database.rules.json`):
+
+```json
+{
+  "rules": {
+    "rooms": {
+      "$stage": {
+        ".read": true,
+        "$player": { ".write": "auth == null || auth.uid == $player" }
+      }
+    }
+  }
+}
+```
+
+The host dashboard includes session creation, a shareable link, QR code, automatic expiry, immediate end-session, and stage reset controls. Student links are checked against Firestore on entry and watched for early session termination. Browser fullscreen can only be requested in response to a student's stage tap, and the browser may decline it; use the fullscreen control if needed.
