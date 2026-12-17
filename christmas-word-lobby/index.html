@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#a72d3a"><title>Jingle Words · Christmas Game Lobby</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="#" aria-label="Jingle Words home"><span class="brand-mark">✦</span><span>jingle<span class="brand-light">words</span><small>CHRISTMAS CLASSROOM GAMES</small></span></a><div class="top-actions"><span class="live-pill"><i></i> CLASSROOM LOBBY</span><button class="button button-cream" id="host-open">🎄 Host dashboard</button></div></header>
+  <main id="lobby-view" class="lobby-shell">
+    <section class="welcome"><div class="welcome-copy"><span class="eyebrow">A LITTLE HOLIDAY WORDPLAY</span><h1>Pick a stage.<br><em>Play together.</em></h1><p>Find a partner and solve Christmas words. Two players per stage—choose any green or yellow room to join.</p><div class="legend"><span><i class="dot green"></i>Ready <b>0 / 2</b></span><span><i class="dot yellow"></i>Waiting <b>1 / 2</b></span><span><i class="dot red"></i>Playing <b>2 / 2</b></span></div></div><div class="hero-art"><div class="snow s1">✦</div><div class="snow s2">·</div><div class="hero-tree">🎄</div><div class="gift g1">🎁</div><div class="gift g2">🎁</div><div class="hero-tag">35<br><small>STAGES</small></div></div></section>
+    <section class="stage-section"><div class="section-heading"><div><span class="eyebrow">CHOOSE YOUR ROOM</span><h2>Christmas stages</h2></div><span id="room-summary" class="summary-pill">35 stages · find your partner</span></div><div id="stage-grid" class="stage-grid" aria-label="Christmas game stages"></div></section>
+    <footer>Made for merry minds <span>✦</span> Take turns, cheer each other on!</footer>
+  </main>
+  <main id="game-view" class="game-view hidden">
+    <header class="gamebar"><button id="leave-game" class="icon-button">← <span>Lobby</span></button><div class="game-title">🎄 <b id="game-stage-title">Stage 1</b><span class="game-divider">·</span><div class="mode-switch"><button data-mode="missing" class="mode-button selected">Missing Letters</button><button data-mode="penguin" class="mode-button">Penguin Chase</button></div></div><div class="game-meta"><span class="round-chip">ROUND <b id="round-number">1</b> / 35</span><span class="score-chip">★ <b id="team-score">0</b></span><button id="fullscreen-button" class="icon-button" title="Enter fullscreen">⛶</button></div></header>
+    <div class="turn-banner">🤝 <span>Work together! You each have a different Christmas word.</span></div>
+    <div class="players"><section class="player-panel player-one" id="player-one"></section><section class="player-panel player-two" id="player-two"></section></div>
+  </main>
+  <section id="expired-view" class="expired-view hidden"><div class="expired-card"><div class="expired-icon">⌛</div><span class="eyebrow">THIS GAME HAS WRAPPED UP</span><h1>Expired link</h1><p>The host has ended this Christmas game or its scheduled time has passed.</p><div class="expired-snow">❄　✦　❄</div></div></section>
+  <div id="host-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="host-title"><div class="host-card"><button class="close-button" id="host-close" aria-label="Close">×</button><div class="host-heading"><span class="host-icon">🎅</span><div><span class="eyebrow">TEACHER CONTROLS</span><h2 id="host-title">Host dashboard</h2></div></div><div id="host-setup"><label class="field-label" for="duration">Session ends at</label><div class="form-row"><input type="datetime-local" id="duration"><button class="button button-red" id="start-session">Create session</button></div><p class="helper">Create a guest link that closes automatically at your chosen time.</p></div><div id="session-active" class="hidden"><div class="session-state"><i></i> Session active <span id="session-expiry"></span></div><label class="field-label">Student link</label><div class="copy-row"><input id="session-link" readonly><button class="button button-red" id="copy-link">Copy</button></div><div class="qr-row"><div id="qr-code"></div><div><b>Scan to join</b><p>Students can scan this QR code with their Chromebook camera.</p></div></div><button class="button button-outline full-width" id="end-session">End session now</button></div><div class="host-divider"></div><div class="reset-heading"><div><b>Stage controls</b><small>Clear a room if players get stuck.</small></div><button id="reset-all" class="text-button">Reset all</button></div><div class="reset-list" id="reset-list"></div><p class="firebase-note" id="connection-note">Demo mode · configure your Firebase project to sync rooms across devices.</p></div></div>
+  <div id="toast" class="toast" role="status"></div>
+  <!-- Firebase configuration is isolated in firebase-config.js. -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="firebase-config.js"></script><script src="app.js"></script>
+</body></html>
