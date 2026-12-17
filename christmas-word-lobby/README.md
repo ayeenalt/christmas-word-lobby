@@ -2,6 +2,8 @@
 
 A standalone, responsive classroom lobby for 35 Christmas word game stages. This folder is independent of the other projects in the workspace.
 
+The clue deck uses the 15 supplied words and their matching pictures: angels, bells, candy cane, christmas, christmas tree, church, cookies, milk, elf, ornament, present, reindeer, santa claus, snowman, and star. Stage and round choose a fixed pair so students opening the same stage see the same clues.
+
 ## Run locally
 
 Serve this folder from a local web server (Firebase Hosting, VS Code Live Server, or `npx serve .`). Opening `index.html` directly works for the demo lobby, but browser fullscreen, clipboard, QR generation, and Firebase require an HTTP(S) origin.
