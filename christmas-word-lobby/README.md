@@ -4,6 +4,8 @@ A standalone, responsive classroom lobby for 35 Christmas word game stages. This
 
 The clue deck uses the 15 supplied words and their matching pictures: angels, bells, candy cane, christmas, christmas tree, church, cookies, milk, elf, ornament, present, reindeer, santa claus, snowman, and star. Stage and round choose a fixed pair so students opening the same stage see the same clues.
 
+The game is a head-to-head race: the first guest in a room is Guest 1 on the red left board; the second is Guest 2 on the green right board. Each guest can tap only their own keyboard. Room occupancy is limited to two entries at `rooms/{stage}/{playerId}`; shared guesses and scores are stored at `games/{stage}`. Both paths require a working Firebase config and deployed Realtime Database rules for live cross-device play.
+
 ## Run locally
 
 Serve this folder from a local web server (Firebase Hosting, VS Code Live Server, or `npx serve .`). Opening `index.html` directly works for the demo lobby, but browser fullscreen, clipboard, QR generation, and Firebase require an HTTP(S) origin.
@@ -35,6 +37,13 @@ Realtime Database rules (`database.rules.json`):
 {
   "rules": {
     "rooms": {
+      "$stage": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.numChildren() <= 2"
+      }
+    },
+    "games": {
       "$stage": { ".read": true, ".write": true }
     }
   }
@@ -42,3 +51,4 @@ Realtime Database rules (`database.rules.json`):
 ```
 
 The host dashboard includes session creation, a shareable link, QR code, automatic expiry, immediate end-session, and stage reset controls. Student links are checked against Firestore on entry and watched for early session termination. Browser fullscreen can only be requested in response to a student's stage tap, and the browser may decline it; use the fullscreen control if needed.
+
