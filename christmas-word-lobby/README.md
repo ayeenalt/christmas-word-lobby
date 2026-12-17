@@ -33,10 +33,7 @@ Realtime Database rules (`database.rules.json`):
 {
   "rules": {
     "rooms": {
-      "$stage": {
-        ".read": true,
-        "$player": { ".write": "auth == null || auth.uid == $player" }
-      }
+      "$stage": { ".read": true, ".write": true }
     }
   }
 }
